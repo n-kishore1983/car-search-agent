@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: car-search-agent
+  ai:
+    model:
+      embedding: gpt-4o
+    vectorstore:
+      chroma:
+        client:
+          host: http://localhost
+          port: 8000
+        initialize-schema: true
+        collection-name: car-documents
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      chat:
+        model: gpt-4o
+      embedding:
+        model: ${app.embedding.openai.model-name:text-embedding-3-small}
+server:
+  port: 8085
+  servlet:
+    context-path: /car-search-agent/a2a/
+rapidapi:
+  api-key: ${RAPIDAPI_API_KEY:}
+  cars:
+    base-url: ${RAPIDAPI_CARS_BASE_URL:https://rapidapi.com/cars/search}
