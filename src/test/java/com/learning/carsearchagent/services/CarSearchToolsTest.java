@@ -1,6 +1,7 @@
 package com.learning.carsearchagent.services;
 
 import com.learning.carsearchagent.domain.CarSearchRequest;
+import com.learning.carsearchagent.domain.CarSearchResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -24,6 +25,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 class CarSearchToolsTest {
 
+    private static final String BASE_URL = "https://priceline-com2.p.rapidapi.com/cars/search";
+    private static final String RAPIDAPI_HOST = "priceline-com2.p.rapidapi.com";
+
     private MockRestServiceServer server;
     private CarSearchTools carSearchTools;
 
@@ -33,16 +37,51 @@ class CarSearchToolsTest {
         server = MockRestServiceServer.bindTo(builder).build();
         carSearchTools = new CarSearchTools(builder.build());
         ReflectionTestUtils.setField(carSearchTools, "apiKey", "test-rapidapi-key");
-        ReflectionTestUtils.setField(carSearchTools, "baseUrl", "https://rapidapi.com/cars/search");
+        ReflectionTestUtils.setField(carSearchTools, "rapidApiHost", RAPIDAPI_HOST);
+        ReflectionTestUtils.setField(carSearchTools, "baseUrl", BASE_URL);
     }
 
     @Test
-    void searchCarsSendsExpectedHeadersQueryParamsAndReturnsResponse() {
-        String expectedBody = "{\"cars\":[{\"model\":\"Toyota Camry\",\"price\":55}]}";
+    void searchCarsSendsExpectedHeadersQueryParamsAndSortsByPrice() {
+        String jsonBody = """
+                {
+                  "status": true,
+                  "message": "OK",
+                  "data": {
+                    "vehicles": [
+                      {
+                        "name": "Standard-Size Car",
+                        "example": "Volkswagen Passat",
+                        "categoryCodes": ["Standard"],
+                        "partner": {"name": "ACE", "code": "AC"},
+                        "pickupLocation": {"airportCode": "ORD", "counterDisplayName": "Airport Shuttle", "city": "Schiller Park"},
+                        "rate": [{"currencyCode": "USD", "totalPrice": 237.0, "dailyPrice": 86.0, "isFreeCancellation": false}]
+                      },
+                      {
+                        "name": "Economy Car",
+                        "example": "Toyota Yaris",
+                        "categoryCodes": ["Economy"],
+                        "partner": {"name": "Alamo", "code": "AL"},
+                        "pickupLocation": {"airportCode": "ORD", "counterDisplayName": "In Terminal", "city": "Chicago"},
+                        "rate": [{"currencyCode": "USD", "totalPrice": 150.0, "dailyPrice": 55.0, "isFreeCancellation": true}]
+                      },
+                      {
+                        "name": "No Rate Car",
+                        "example": "Unknown",
+                        "categoryCodes": ["Compact"],
+                        "partner": {"name": "Test", "code": "TS"},
+                        "pickupLocation": {"airportCode": "ORD", "counterDisplayName": "Shuttle", "city": "Chicago"},
+                        "rate": []
+                      }
+                    ]
+                  }
+                }
+                """;
 
-        server.expect(once(), requestTo(startsWith("https://rapidapi.com/cars/search")))
+        server.expect(once(), requestTo(startsWith(BASE_URL)))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header("X-RapidAPI-Key", "test-rapidapi-key"))
+                .andExpect(header("X-RapidAPI-Host", RAPIDAPI_HOST))
                 .andExpect(queryParam("pickUpLocation", "DFW"))
                 .andExpect(queryParam("pickUpDate", "2026-12-20"))
                 .andExpect(queryParam("pickUpTime", "10:00"))
@@ -50,22 +89,29 @@ class CarSearchToolsTest {
                 .andExpect(queryParam("dropOffDate", "2026-12-23"))
                 .andExpect(queryParam("dropOffTime", "14:30"))
                 .andExpect(queryParamCount(6))
-                .andRespond(withSuccess(expectedBody, MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess(jsonBody, MediaType.APPLICATION_JSON));
 
-        String response = carSearchTools.searchCars(new CarSearchRequest(
+        CarSearchResponse response = carSearchTools.searchCars(new CarSearchRequest(
                 "DFW", "2026-12-20", "10:00", "ORD", "2026-12-23", "14:30"));
 
         server.verify();
-        assertThat(response).isEqualTo(expectedBody);
+        assertThat(response).isNotNull();
+        assertThat(response.status()).isTrue();
+        assertThat(response.data().vehicles()).hasSize(3);
+        assertThat(response.data().vehicles().get(0).example()).isEqualTo("Toyota Yaris");
+        assertThat(response.data().vehicles().get(0).lowestTotalPrice()).isEqualTo(150.0);
+        assertThat(response.data().vehicles().get(1).example()).isEqualTo("Volkswagen Passat");
+        assertThat(response.data().vehicles().get(2).lowestTotalPrice()).isEqualTo(Double.MAX_VALUE);
     }
 
     @Test
     void emptyResponseBodyReturnsNull() {
-        server.expect(once(), requestTo(startsWith("https://rapidapi.com/cars/search")))
+        server.expect(once(), requestTo(startsWith(BASE_URL)))
                 .andExpect(header("X-RapidAPI-Key", "test-rapidapi-key"))
+                .andExpect(header("X-RapidAPI-Host", RAPIDAPI_HOST))
                 .andRespond(withSuccess());
 
-        String response = carSearchTools.searchCars(new CarSearchRequest(
+        CarSearchResponse response = carSearchTools.searchCars(new CarSearchRequest(
                 "DFW", "2026-12-20", "10:00", "DFW", "2026-12-23", "10:00"));
 
         server.verify();
@@ -73,8 +119,23 @@ class CarSearchToolsTest {
     }
 
     @Test
+    void responseWithoutDataReturnsUnchanged() {
+        server.expect(once(), requestTo(startsWith(BASE_URL)))
+                .andExpect(header("X-RapidAPI-Key", "test-rapidapi-key"))
+                .andExpect(header("X-RapidAPI-Host", RAPIDAPI_HOST))
+                .andRespond(withSuccess("{\"status\":false,\"message\":\"No results\"}", MediaType.APPLICATION_JSON));
+
+        CarSearchResponse response = carSearchTools.searchCars(new CarSearchRequest(
+                "DFW", "2026-12-20", "10:00", "DFW", "2026-12-23", "10:00"));
+
+        server.verify();
+        assertThat(response).isNotNull();
+        assertThat(response.data()).isNull();
+    }
+
+    @Test
     void serverErrorIsRethrown() {
-        server.expect(once(), requestTo(startsWith("https://rapidapi.com/cars/search")))
+        server.expect(once(), requestTo(startsWith(BASE_URL)))
                 .andRespond(withServerError());
 
         assertThatThrownBy(() -> carSearchTools.searchCars(new CarSearchRequest(
