@@ -17,7 +17,7 @@ search endpoint.
 
 ## Tool: `search_cars`
 
-Calls `GET https://rapidapi.com/cars/search` with header `X-RapidAPI-Key` and the following required string query parameters:
+Calls `GET https://priceline-com2.p.rapidapi.com/cars/search` with headers `X-RapidAPI-Key` and `X-RapidAPI-Host: priceline-com2.p.rapidapi.com` and the following required string query parameters:
 
 | Parameter | Required | Format / Description |
 |---|---|---|
@@ -34,7 +34,8 @@ Calls `GET https://rapidapi.com/cars/search` with header `X-RapidAPI-Key` and th
 |---|---|
 | `OPENAI_API_KEY` | OpenAI chat and embedding models |
 | `RAPIDAPI_API_KEY` | RapidAPI key sent in the `X-RapidAPI-Key` header |
-| `RAPIDAPI_CARS_BASE_URL` | Optional override for the car search URL (defaults to `https://rapidapi.com/cars/search`) |
+| `RAPIDAPI_HOST` | Optional override for the `X-RapidAPI-Host` header (defaults to `priceline-com2.p.rapidapi.com`) |
+| `RAPIDAPI_CARS_BASE_URL` | Optional override for the car search URL (defaults to `https://priceline-com2.p.rapidapi.com/cars/search`) |
 
 ## Run
 

@@ -1,6 +1,7 @@
 package com.learning.carsearchagent.services;
 
 import com.learning.carsearchagent.domain.CarSearchRequest;
+import com.learning.carsearchagent.domain.CarSearchResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
@@ -16,11 +17,16 @@ public class CarSearchTools {
 
     private static final Logger log = LoggerFactory.getLogger(CarSearchTools.class);
     private static final String RAPIDAPI_KEY_HEADER = "X-RapidAPI-Key";
+    private static final String RAPIDAPI_HOST_HEADER = "X-RapidAPI-Host";
+    private static final int MAX_VEHICLES = 20;
 
     @Value("${rapidapi.api-key:}")
     private String apiKey;
 
-    @Value("${rapidapi.cars.base-url:https://rapidapi.com/cars/search}")
+    @Value("${rapidapi.host:priceline-com2.p.rapidapi.com}")
+    private String rapidApiHost;
+
+    @Value("${rapidapi.cars.base-url:https://priceline-com2.p.rapidapi.com/cars/search}")
     private String baseUrl;
 
     private final RestClient restClient;
@@ -34,7 +40,7 @@ public class CarSearchTools {
     }
 
     @Tool(description = "Search for rental cars using the RapidAPI car search endpoint", name = "search_cars")
-    public String searchCars(CarSearchRequest request) {
+    public CarSearchResponse searchCars(CarSearchRequest request) {
         log.info("Starting car search: {} ({} {}) -> {} ({} {})",
                 request.pickUpLocation(),
                 request.pickUpDate(),
@@ -55,18 +61,27 @@ public class CarSearchTools {
                     .encode()
                     .toUri();
 
-            String response = restClient.get()
+            CarSearchResponse response = restClient.get()
                     .uri(uri)
                     .header(RAPIDAPI_KEY_HEADER, apiKey)
+                    .header(RAPIDAPI_HOST_HEADER, rapidApiHost)
                     .retrieve()
-                    .body(String.class);
+                    .body(CarSearchResponse.class);
 
-            log.info("Car search completed for {} -> {} (responseLength={})",
+            CarSearchResponse trimmed = response != null ? response.withTopVehicles(MAX_VEHICLES) : null;
+            int totalCount = response != null && response.data() != null && response.data().vehicles() != null
+                    ? response.data().vehicles().size()
+                    : 0;
+
+            log.info("Car search completed for {} -> {} (totalVehicles={}, returned={})",
                     request.pickUpLocation(),
                     request.dropOffLocation(),
-                    response != null ? response.length() : 0);
+                    totalCount,
+                    trimmed != null && trimmed.data() != null && trimmed.data().vehicles() != null
+                            ? trimmed.data().vehicles().size()
+                            : 0);
 
-            return response;
+            return trimmed;
         } catch (Exception e) {
             log.error("Car search failed for {} -> {} on {}",
                     request.pickUpLocation(),

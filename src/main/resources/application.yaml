@@ -23,5 +23,6 @@ server:
     context-path: /car-search-agent/a2a/
 rapidapi:
   api-key: ${RAPIDAPI_API_KEY:}
+  host: ${RAPIDAPI_HOST:priceline-com2.p.rapidapi.com}
   cars:
-    base-url: ${RAPIDAPI_CARS_BASE_URL:https://rapidapi.com/cars/search}
+    base-url: ${RAPIDAPI_CARS_BASE_URL:https://priceline-com2.p.rapidapi.com/cars/search}
