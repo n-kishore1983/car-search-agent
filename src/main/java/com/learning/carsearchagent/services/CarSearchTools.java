@@ -4,6 +4,7 @@ import com.learning.carsearchagent.domain.CarSearchRequest;
 import com.learning.carsearchagent.domain.CarSearchResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,7 @@ public class CarSearchTools {
     }
 
     @Tool(description = "Search for rental cars using the RapidAPI car search endpoint", name = "search_cars")
+    @McpTool(description = "Search for rental cars using the RapidAPI car search endpoint", name = "search_cars")
     public CarSearchResponse searchCars(CarSearchRequest request) {
         log.info("Starting car search: {} ({} {}) -> {} ({} {})",
                 request.pickUpLocation(),

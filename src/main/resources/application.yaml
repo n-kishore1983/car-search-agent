@@ -11,6 +11,15 @@ spring:
           port: 8000
         initialize-schema: true
         collection-name: car-documents
+    mcp:
+      server:
+        protocol: streamable
+        name: car-search-agent
+        version: 0.0.1
+        enabled: true
+        type: sync
+        streamable-http:
+          mcp-endpoint: /mcp
     openai:
       api-key: ${OPENAI_API_KEY:}
       chat:

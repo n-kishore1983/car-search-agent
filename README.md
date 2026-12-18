@@ -1,9 +1,10 @@
 # Car Search Agent
 
 A Spring Boot AI agent that searches for rental cars and exposes the capability to other agents over the
-[Agent2Agent (A2A) protocol](https://a2a-protocol.org/). Incoming natural-language requests are handled by a
-Spring AI `ChatClient` backed by OpenAI `gpt-4o`, which calls a `search_cars` tool that queries the RapidAPI car
-search endpoint.
+[Agent2Agent (A2A) protocol](https://a2a-protocol.org/) and to MCP clients over the
+[Model Context Protocol](https://modelcontextprotocol.io/) (Streamable HTTP). Incoming natural-language A2A
+requests are handled by a Spring AI `ChatClient` backed by OpenAI `gpt-4o`, which calls a `search_cars` tool that
+queries the RapidAPI car search endpoint; the same `search_cars` tool is also exposed directly over MCP.
 
 ## Agent card
 
@@ -56,6 +57,20 @@ Check the agent card:
 ```bash
 curl http://localhost:8085/car-search-agent/a2a/.well-known/agent-card.json
 ```
+
+## MCP server
+
+The same `search_cars` tool is exposed over MCP using the Streamable HTTP transport:
+
+| Field | Value |
+|---|---|
+| Endpoint | `http://localhost:8085/car-search-agent/a2a/mcp` |
+| Server name | `car-search-agent` |
+| Tools | `search_cars` |
+
+Point any MCP client that supports Streamable HTTP at the endpoint above (the MCP endpoint shares the app's
+servlet context path `/car-search-agent/a2a/`). To use the legacy SSE transport instead, set
+`spring.ai.mcp.server.protocol: sse`, which serves `/sse` and `/mcp/message` under the same context path.
 
 ## Tests
 
