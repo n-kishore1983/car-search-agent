@@ -82,8 +82,12 @@ Tests mock OpenAI, Chroma, and RapidAPI, so no API keys or running services are 
 JaCoCo line and instruction coverage gate.
 
 Live LLM response evaluation tests (`CarSearchLlmEvaluatorTest`, using Spring AI `RelevancyEvaluator` and
-`FactCheckingEvaluator`) are skipped unless `OPENAI_API_KEY` is set:
+`FactCheckingEvaluator`) run against a local Ollama model managed by Testcontainers (`OllamaContainer`), so they do not
+consume OpenAI tokens. They require Docker and are skipped automatically when Docker is unavailable:
 
 ```bash
-OPENAI_API_KEY=your_openai_key ./mvnw test -Dtest=CarSearchLlmEvaluatorTest
+./mvnw test -Dtest=CarSearchLlmEvaluatorTest
+
+# Optional: override the Ollama model (default: llama3.2)
+OLLAMA_MODEL=qwen2.5:7b ./mvnw test -Dtest=CarSearchLlmEvaluatorTest
 ```
