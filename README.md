@@ -80,3 +80,10 @@ servlet context path `/car-search-agent/a2a/`). To use the legacy SSE transport 
 
 Tests mock OpenAI, Chroma, and RapidAPI, so no API keys or running services are needed. `verify` enforces a 90%
 JaCoCo line and instruction coverage gate.
+
+Live LLM response evaluation tests (`CarSearchLlmEvaluatorTest`, using Spring AI `RelevancyEvaluator` and
+`FactCheckingEvaluator`) are skipped unless `OPENAI_API_KEY` is set:
+
+```bash
+OPENAI_API_KEY=your_openai_key ./mvnw test -Dtest=CarSearchLlmEvaluatorTest
+```
